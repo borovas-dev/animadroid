@@ -50,5 +50,7 @@ class QualitySelectorTest {
         assertEquals("text/vtt", QualitySelector.subtitleMimeType("http://x/a.vtt?x=1"))
         assertEquals("application/x-subrip", QualitySelector.subtitleMimeType("http://x/a.SRT"))
         assertEquals("text/x-ssa", QualitySelector.subtitleMimeType("http://x/a.ass"))
+        assertEquals("text/x-ssa", QualitySelector.subtitleMimeType("http://x/a.jpeg", "ass"))
+        assertEquals("application/x-subrip", QualitySelector.subtitleMimeType("http://x/a.vtt", "SRT"))
     }
 }

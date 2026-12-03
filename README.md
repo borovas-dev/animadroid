@@ -35,7 +35,12 @@ fast Jetpack Compose UI built on **Material 3 Expressive**.
 2. Open it on your phone and allow "install unknown apps" for your browser or file manager when asked
 3. Requires **Android 12 (API 31) or newer**. Recommendations additionally need about 6 GB of RAM and a ~2.5 GB download
 
-## 🆕 What's new in 0.2.0
+## 🆕 What's new in 0.3.0
+- **Miruro provider**, now the primary English source, following ani-cli v5.2 which switched from HiAnime to Miruro. Sub (soft English subtitles first), dub, provider intro/outro times. HiAnime stays as the first fallback
+- **ani-cli v5.2 history import**: the new `al:<AniList id>` entries in `ani-hsts` are matched to Miruro by title; older entries still import as HiAnime
+- HLS sources without a default audio rendition now use the first one (as in ani-cli v5.2)
+
+## What was new in 0.2.0
 **Sources and languages**
 - **Sources by language, with automatic fallback**: *Settings → Playback* has a content language (Auto follows your phone) instead of a long provider list. If a source fails or times out, the next one in the chain is tried. If a show's own source has no playable episodes (e.g. Shinden lists some titles without players), the details screen switches to the next source that does.
 - **New providers**: KickAssAnime and AnimeParadise (English fallbacks), AniLibria (Russian) and AnimeFire (Portuguese, beta)
@@ -111,9 +116,10 @@ fast Jetpack Compose UI built on **Material 3 Expressive**.
 
 | Provider | Language | Notes |
 |---|---|---|
-| **HiAnime** | English sub / dub | Primary English source. Ported from ani-cli v5.1, with a built-in Cloudflare challenge solver |
-| **KickAssAnime** | English sub / dub | Fallback. Separate audio tracks, soft subtitles |
-| **AnimeParadise** | English sub | Second fallback |
+| **Miruro** | English sub / dub | Primary English source. Ported from ani-cli v5.2 |
+| **HiAnime** | English sub / dub | First fallback. Ported from ani-cli v5.1, with a built-in Cloudflare challenge solver |
+| **KickAssAnime** | English sub / dub | Second fallback. Separate audio tracks, soft subtitles |
+| **AnimeParadise** | English sub | Third fallback |
 | **Shinden** | Polish (lektor, dubbing, subtitles) | Hosts: CDA, Vidara, VK, YourUpload, Sibnet and the streamwish / filemoon family |
 | **AniLibria** | Russian | Official API |
 | **AnimeFire** | Portuguese (Brazil) | Beta: not yet tested against the live site |
@@ -155,7 +161,7 @@ Requires **JDK 21+** (CI uses 25) and Android SDK platform **37.2**.
 ```
 app/                 MainActivity, navigation, theme wiring
 core/                model · network · database · datastore · designsystem · remoteconfig · sync
-provider/            api · common · hianime · kickassanime · animeparadise · shinden · anilibria · animefire
+provider/            api · common · miruro · hianime · kickassanime · animeparadise · shinden · anilibria · animefire
 feature/             search · details · player · aniskip · library · downloads · settings · recommend · subtitles · dubbing
 ```
 

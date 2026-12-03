@@ -137,7 +137,7 @@ class RemoteConfigTest {
         assertEquals(repoCopy.readText(), res.readText())
         val cfg = kotlinx.serialization.json.Json.decodeFromString<RemoteConfig>(res.readText())
         assertEquals(
-            setOf("hianime", "kickassanime", "animeparadise", "shinden", "anilibria", "animefire"), cfg.providers.keys,
+            setOf("miruro", "hianime", "kickassanime", "animeparadise", "shinden", "anilibria", "animefire"), cfg.providers.keys,
         )
     }
 }
