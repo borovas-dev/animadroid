@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         # animefire (beta) is left out: its API answers HTTP 403 to this client; add it back once that is solved. shinden has its own gate (SHINDEN_LIVE, Cloudflare).
-        provider: [hianime, anilibria, animeparadise, kickassanime]
+        provider: [miruro, hianime, anilibria, animeparadise, kickassanime]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

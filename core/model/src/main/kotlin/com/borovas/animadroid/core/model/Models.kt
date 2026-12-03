@@ -41,7 +41,14 @@ data class StreamVariant(
 )
 
 @Serializable
-data class SubtitleTrack(val url: String, val language: String?, val label: String?, val isDefault: Boolean)
+data class SubtitleTrack(
+    val url: String,
+    val language: String?,
+    val label: String?,
+    val isDefault: Boolean,
+    /** "vtt", "srt" or "ass" when the provider knows it but the URL does not tell (e.g. Miruro serves ASS as `.jpeg`). */
+    val format: String? = null,
+)
 
 /** Everything the player needs to play one episode. */
 @Serializable

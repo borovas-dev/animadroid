@@ -116,5 +116,15 @@ class DatabaseTest {
         assertEquals(1, op.last.positionMs)
         assertEquals(1, op.last.durationMs)
         assertTrue(op.last.isFinished)
+        assertEquals("hianime", op.anime.providerId)
+    }
+
+    @Test fun aniCliV52ImportUsesMiruroForAnilistIds() = runBlocking {
+        val text = "3\tal:154587\tFrieren: Beyond Journey's End\n7\tone-piece-100\tOne Piece\n"
+        assertEquals(2, BackupManager(db).importAniCliHistory(ByteArrayInputStream(text.toByteArray()), now = 1000))
+        val byId = repo.continueWatching().first().associateBy { it.anime.id }
+        assertEquals("miruro", byId.getValue("al:154587").anime.providerId)
+        assertEquals("3", byId.getValue("al:154587").last.episodeNumber)
+        assertEquals("hianime", byId.getValue("one-piece-100").anime.providerId)
     }
 }
