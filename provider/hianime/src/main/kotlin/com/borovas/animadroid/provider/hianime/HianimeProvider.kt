@@ -31,7 +31,7 @@ class HianimeProvider(
     override val contentLanguages = setOf("en")
     override val gfwBlocked = false // hianime.at is reachable per greatfire.org (the older hianime.to/.com domains were blocked)
     override val reportsDubAvailability = true
-    override val priority = 0
+    override val priority = 1 // right behind Miruro (ani-cli v5.2 switched to it); ties with kickassanime break by id
 
     private fun bases() = config().mirrorsOr(listOf(DEFAULT_BASE_URL))
 

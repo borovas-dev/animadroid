@@ -8,6 +8,7 @@ import com.borovas.animadroid.provider.api.AnimeProvider
 import com.borovas.animadroid.provider.api.CloudflareChallengeException
 import com.borovas.animadroid.provider.hianime.HianimeModule
 import com.borovas.animadroid.provider.hianime.HianimeProvider
+import com.borovas.animadroid.provider.miruro.MiruroModule
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent
@@ -38,7 +39,8 @@ class FakeProvider : AnimeProvider {
 }
 
 @Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [HianimeModule::class])
+// Miruro is replaced too (and not re-provided): as the primary English source it would otherwise answer searches from the network.
+@TestInstallIn(components = [SingletonComponent::class], replaces = [HianimeModule::class, MiruroModule::class])
 object FakeProviderModule {
     val instance = FakeProvider()
 

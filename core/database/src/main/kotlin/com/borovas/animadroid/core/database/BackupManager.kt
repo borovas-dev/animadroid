@@ -123,8 +123,10 @@ class BackupManager @Inject constructor(private val db: AnimadroidDatabase) {
     }
 
     /**
-     * Imports an ani-cli `ani-hsts` file: lines of "ep_no\tanime_id\ttitle". Each becomes a hianime anime with a
-     * finished progress row for that episode (existing progress rows are kept). Returns the number of lines imported.
+     * Imports an ani-cli `ani-hsts` file: lines of "ep_no\tanime_id\ttitle". ani-cli v5.2+ writes AniList ids
+     * (`al:<id>`), which become Miruro anime (the provider resolves them by title); older `<slug>-<n>` ids become hianime
+     * anime. Each line adds a finished progress row for that episode (existing progress rows are kept). Returns the
+     * number of lines imported.
      */
     suspend fun importAniCliHistory(input: InputStream, now: Long = System.currentTimeMillis()): Int =
         withContext(Dispatchers.IO) {
@@ -139,8 +141,9 @@ class BackupManager @Inject constructor(private val db: AnimadroidDatabase) {
                         val id = parts[1].trim()
                         val title = parts[2].trim()
                         if (ep.isEmpty() || id.isEmpty()) continue
-                        touchWatched(db, AnimeEntity(ANI_CLI_PROVIDER, id, title.ifEmpty { id }, lastWatchedAt = now), now)
-                        db.progressDao().insertIgnore(EpisodeProgressEntity(ANI_CLI_PROVIDER, id, ep, 1, 1, now))
+                        val provider = aniCliProvider(id)
+                        touchWatched(db, AnimeEntity(provider, id, title.ifEmpty { id }, lastWatchedAt = now), now)
+                        db.progressDao().insertIgnore(EpisodeProgressEntity(provider, id, ep, 1, 1, now))
                         count++
                     }
                 }
@@ -151,6 +154,11 @@ class BackupManager @Inject constructor(private val db: AnimadroidDatabase) {
     private fun maxOfNullable(a: Long?, b: Long?): Long? = if (a == null) b else if (b == null) a else maxOf(a, b)
 
     companion object {
+        /** Provider of pre-v5.2 ani-cli history ids (`<slug>-<number>`). */
         const val ANI_CLI_PROVIDER = "hianime"
+        /** Provider of ani-cli v5.2+ history ids (`al:<anilist id>`). */
+        const val ANI_CLI_V52_PROVIDER = "miruro"
+
+        fun aniCliProvider(id: String): String = if (id.startsWith("al:")) ANI_CLI_V52_PROVIDER else ANI_CLI_PROVIDER
     }
 }

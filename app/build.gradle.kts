@@ -8,8 +8,8 @@ android {
     namespace = "com.borovas.animadroid"
     defaultConfig {
         applicationId = "com.borovas.animadroid"
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "com.borovas.animadroid.HiltTestRunner"
         // Tracker OAuth client ids (no secrets): -PANILIST_CLIENT_ID=... -PMAL_CLIENT_ID=... or ~/.gradle/gradle.properties. Blank = sync disabled.
         listOf("ANILIST_CLIENT_ID", "MAL_CLIENT_ID").forEach { buildConfigField("String", it, "\"${(project.findProperty(it) as? String).orEmpty()}\"") }
@@ -32,6 +32,7 @@ dependencies {
     listOf("model","network","database","datastore","designsystem").forEach { implementation(project(":core:$it")) }
     implementation(project(":provider:api"))
     implementation(project(":provider:anilibria"))
+    implementation(project(":provider:miruro"))
     implementation(project(":provider:hianime"))
     implementation(project(":provider:shinden"))
     implementation(project(":provider:animefire"))

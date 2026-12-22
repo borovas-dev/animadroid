@@ -45,7 +45,12 @@ object QualitySelector {
         if (useMaster(streams, pref, explicitHeight)) streams.masterUrl
         else selectVariant(streams.variants, pref, explicitHeight)?.url ?: streams.masterUrl
 
-    fun subtitleMimeType(url: String): String {
+    fun subtitleMimeType(url: String, format: String? = null): String {
+        when (format?.lowercase()) {
+            "srt" -> return MimeTypes.APPLICATION_SUBRIP
+            "ass", "ssa" -> return MimeTypes.TEXT_SSA
+            "vtt" -> return MimeTypes.TEXT_VTT
+        }
         val path = url.substringBefore('?').substringBefore('#').lowercase()
         return when {
             path.endsWith(".srt") -> MimeTypes.APPLICATION_SUBRIP
@@ -83,7 +88,7 @@ object MediaItemFactory {
 
     private fun subtitleConfig(t: SubtitleTrack): MediaItem.SubtitleConfiguration =
         MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(t.url))
-            .setMimeType(QualitySelector.subtitleMimeType(t.url))
+            .setMimeType(QualitySelector.subtitleMimeType(t.url, t.format))
             .setLanguage(t.language)
             .setLabel(t.label ?: t.language)
             .setSelectionFlags(if (t.isDefault) androidx.media3.common.C.SELECTION_FLAG_DEFAULT else 0)

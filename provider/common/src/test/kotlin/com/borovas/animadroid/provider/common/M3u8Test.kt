@@ -15,4 +15,17 @@ class M3u8Test {
         assertEquals("https://hls.example.com/p/a/audio/ja/index.m3u8", m.externalAudioUrl)
         assertFalse(m.variants.any { it.url.contains("iframes") })
     }
+
+    @Test fun audioFallsBackToFirstRenditionWithoutDefault() {
+        val text = """
+            #EXTM3U
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="jp",URI="audio/jp.m3u8"
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="en",URI="audio/en.m3u8"
+            #EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1280x720,AUDIO="a"
+            720.m3u8
+        """.trimIndent()
+        val m = M3u8.parseMaster(text, "https://h.example/x/master.m3u8")
+        assertEquals("https://h.example/x/audio/jp.m3u8", m.externalAudioUrl)
+        assertEquals(listOf(720), m.variants.map { it.quality })
+    }
 }
