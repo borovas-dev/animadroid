@@ -25,7 +25,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * KickAssAnime (kaa.lt): JSON API on the site plus the `krussdomi.com` cat-player, whose page embeds the HLS manifest and
+ * KickAssAnime (kaa.al): JSON API on the site plus the `krussdomi.com` cat-player, whose page embeds the HLS manifest and
  * soft WebVTT subtitles. SUB = `ja-JP` episodes, DUB = `en-US` episodes (the episode slug differs per language, so
  * [Episode.id] is the full `ep-<number>-<slug>` path segment). The base URL is read through [config] per request.
  *
@@ -199,7 +199,7 @@ class KickAssAnimeProvider(
 
     companion object {
         const val ID = "kickassanime"
-        const val DEFAULT_BASE_URL = "https://kaa.lt"
+        const val DEFAULT_BASE_URL = "https://kaa.al"
         private const val LANG_SUB = "ja-JP"
         private const val LANG_DUB = "en-US"
         private const val USER_AGENT = ANI_CLI_USER_AGENT
