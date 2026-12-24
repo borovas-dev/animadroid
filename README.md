@@ -40,6 +40,9 @@ fast Jetpack Compose UI built on **Material 3 Expressive**.
 - **ani-cli v5.2 history import**: the new `al:<AniList id>` entries in `ani-hsts` are matched to Miruro by title; older entries still import as HiAnime
 - HLS sources without a default audio rendition now use the first one (as in ani-cli v5.2)
 - Shows that have no episodes yet say so instead of showing a generic error (as in ani-cli v5.2.4)
+- Fixed: Miruro episodes whose subtitles are mislabelled ASS files played without subtitles
+- Fixed: downloads now wait when a server limits requests (HTTP 429), and automatic retries no longer hang at "Queued"
+- Search no longer waits for sources that are down
 
 ## What was new in 0.2.0
 **Sources and languages**

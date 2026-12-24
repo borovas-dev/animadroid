@@ -10,6 +10,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,5 +102,14 @@ class DownloadRetryPolicyTest {
         assertTrue(!DownloadPolicy.isExpiredLink(http(503)))
         assertTrue(!DownloadPolicy.isExpiredLink(UnknownHostException()))
         assertTrue(!DownloadPolicy.isExpiredLink(null))
+    }
+
+    @Test fun automaticRetryIsNotMistakenForADuplicate() {
+        // While waiting for the retry the row reads QUEUED; the retry used to give up on seeing that and hung forever.
+        assertFalse(DownloadPolicy.isAlreadyHandled(DownloadState.QUEUED, manual = false))
+        assertTrue(DownloadPolicy.isAlreadyHandled(DownloadState.QUEUED, manual = true))
+        assertTrue(DownloadPolicy.isAlreadyHandled(DownloadState.COMPLETED, manual = false))
+        assertFalse(DownloadPolicy.isAlreadyHandled(DownloadState.FAILED, manual = true))
+        assertFalse(DownloadPolicy.isAlreadyHandled(null, manual = true))
     }
 }

@@ -9,6 +9,7 @@ import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.scheduler.Requirements
+import com.borovas.animadroid.core.model.DownloadState
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -55,6 +56,16 @@ object DownloadPolicy {
 
     /** [attemptsSoFar] automatic retries have already been made. */
     fun shouldRetry(attemptsSoFar: Int): Boolean = attemptsSoFar < MAX_AUTO_RETRIES
+
+    /**
+     * Whether an enqueue request has nothing to do. A row waiting for its automatic retry is stored as QUEUED (see
+     * DownloadCoordinator.syncKey), so only a user request may treat QUEUED as "already on its way"; the retry itself must go on.
+     */
+    fun isAlreadyHandled(state: DownloadState?, manual: Boolean): Boolean = when (state) {
+        DownloadState.COMPLETED -> true
+        DownloadState.QUEUED, DownloadState.DOWNLOADING -> manual
+        else -> false
+    }
 
     /**
      * True when the failure looks like an expired / invalid signed URL (401/403/404/410). Every automatic retry
