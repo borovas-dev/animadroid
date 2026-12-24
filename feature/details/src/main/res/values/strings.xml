@@ -28,5 +28,7 @@
     <string name="details_play_ep">Play Ep %1$s</string>
     <string name="details_continue_ep">Continue Ep %1$s</string>
     <string name="details_replay_ep">Replay Ep %1$s</string>
+    <string name="details_not_released">Not released yet</string>
+    <string name="details_not_released_body">No episodes are out yet. Check back later.</string>
     <string name="details_no_recorded_dub">No recorded dub - a generated voice-over will read the subtitles</string>
 </resources>

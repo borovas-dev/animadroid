@@ -28,5 +28,7 @@
     <string name="details_play_ep">Odtwórz odc. %1$s</string>
     <string name="details_continue_ep">Kontynuuj odc. %1$s</string>
     <string name="details_replay_ep">Odtwórz ponownie odc. %1$s</string>
+    <string name="details_not_released">Jeszcze nie wydano</string>
+    <string name="details_not_released_body">Nie ma jeszcze żadnych odcinków. Zajrzyj tu później.</string>
     <string name="details_no_recorded_dub">Brak nagranego dubbingu - generowany lektor przeczyta napisy</string>
 </resources>

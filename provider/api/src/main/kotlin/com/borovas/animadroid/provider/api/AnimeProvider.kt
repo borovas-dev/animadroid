@@ -36,7 +36,10 @@ interface AnimeProvider {
     suspend fun streams(anime: Anime, episode: Episode, mode: TranslationMode): StreamSet
 }
 
-class ProviderException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class ProviderException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** The provider knows the show and answered normally, but no episode is out yet (ani-cli: "Episodes not released yet!"). */
+class NoEpisodesYetException(message: String, cause: Throwable? = null) : ProviderException(message, cause)
 
 /** Thrown when Cloudflare blocks a request; UI should launch the WebView solver for [url]. */
 class CloudflareChallengeException(val url: String) : Exception("Cloudflare challenge at $url")

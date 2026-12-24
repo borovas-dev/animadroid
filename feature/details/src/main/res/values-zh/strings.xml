@@ -28,5 +28,7 @@
     <string name="details_play_ep">播放第 %1$s 集</string>
     <string name="details_continue_ep">继续第 %1$s 集</string>
     <string name="details_replay_ep">重播第 %1$s 集</string>
+    <string name="details_not_released">尚未上线</string>
+    <string name="details_not_released_body">暂无剧集，请稍后再来查看。</string>
     <string name="details_no_recorded_dub">没有录制配音 - 将由生成的配音朗读字幕</string>
 </resources>

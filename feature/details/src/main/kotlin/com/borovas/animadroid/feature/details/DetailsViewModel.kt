@@ -20,6 +20,7 @@ import com.borovas.animadroid.provider.api.AnimeProvider
 import com.borovas.animadroid.provider.api.ProviderChain
 import com.borovas.animadroid.provider.api.CloudflareChallengeException
 import com.borovas.animadroid.provider.api.CloudflareSolved
+import com.borovas.animadroid.provider.api.NoEpisodesYetException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,8 @@ data class DetailsUiState(
     val error: String? = null,
     val cloudflareUrl: String? = null,
     val noProvider: Boolean = false,
+    /** The show exists but nothing has aired or been uploaded yet; not a failure, so [error] stays null. */
+    val notReleasedYet: Boolean = false,
     /** DUB selected with voice-over on, but there is no recorded dub: [episodes] are the SUB list and the hint is shown. */
     val noRecordedDub: Boolean = false,
 ) {
@@ -105,6 +108,7 @@ class DetailsViewModel @AssistedInject constructor(
         val error: String? = null,
         val cloudflareUrl: String? = null,
         val noProvider: Boolean = false,
+        val notReleasedYet: Boolean = false,
         val noRecordedDub: Boolean = false,
     )
 
@@ -124,7 +128,7 @@ class DetailsViewModel @AssistedInject constructor(
         DetailsUiState(
             anime = l.anime, mode = mode, availableModes = modes, episodes = l.episodes,
             progress = progress.associateBy { it.episodeNumber }, downloads = downloads, isFavorite = fav,
-            loading = l.loading, error = l.error, cloudflareUrl = l.cloudflareUrl, noProvider = l.noProvider,
+            loading = l.loading, error = l.error, cloudflareUrl = l.cloudflareUrl, noProvider = l.noProvider, notReleasedYet = l.notReleasedYet,
             noRecordedDub = l.noRecordedDub && s.dubEnabled && mode == TranslationMode.DUB,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailsUiState(initial))
@@ -146,7 +150,7 @@ class DetailsViewModel @AssistedInject constructor(
     fun reload() {
         episodesJob?.cancel()
         episodesJob = viewModelScope.launch {
-            load.value = load.value.copy(loading = true, error = null, cloudflareUrl = null, noProvider = false)
+            load.value = load.value.copy(loading = true, error = null, cloudflareUrl = null, noProvider = false, notReleasedYet = false)
             val p = provider()
             if (p == null) {
                 load.value = load.value.copy(loading = false, error = "", noProvider = true)
@@ -205,6 +209,10 @@ class DetailsViewModel @AssistedInject constructor(
     }
 
     private fun fail(e: Exception) {
+        if (e is NoEpisodesYetException) {
+            load.value = load.value.copy(loading = false, error = null, cloudflareUrl = null, notReleasedYet = true)
+            return
+        }
         load.value = load.value.copy(
             loading = false,
             error = if (e is CloudflareChallengeException) "" else e.message ?: "",
@@ -218,7 +226,7 @@ class DetailsViewModel @AssistedInject constructor(
         viewModelScope.launch { settings.update { it.copy(mode = mode) } }
         episodesJob?.cancel()
         episodesJob = viewModelScope.launch {
-            load.value = load.value.copy(loading = true, episodes = emptyList(), error = null)
+            load.value = load.value.copy(loading = true, episodes = emptyList(), error = null, notReleasedYet = false)
             val p = chain.provider(load.value.anime.providerId) ?: provider() ?: return@launch
             fetchEpisodes(p, load.value.anime, mode)
         }
