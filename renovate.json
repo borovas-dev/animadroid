@@ -2,5 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Released in step with each other; one PR means one CI run of the combination that ships",
+      "groupName": "kotlin and ksp",
+      "matchPackageNames": ["org.jetbrains.kotlin:**", "org.jetbrains.kotlin.**", "com.google.devtools.ksp**"]
+    },
+    {
+      "groupName": "androidx",
+      "matchPackageNames": ["androidx.**"]
+    }
   ]
 }

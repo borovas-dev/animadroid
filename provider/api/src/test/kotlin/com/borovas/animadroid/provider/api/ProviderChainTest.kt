@@ -32,6 +32,7 @@ private class FakeProvider(
     override val priority: Int = 100,
     var results: List<Anime> = emptyList(),
     var streamDelayMs: Long = 0,
+    var searchDelayMs: Long = 0,
     var failure: Exception? = null,
     var height: Int? = 720,
     var subs: List<SubtitleTrack> = emptyList(),
@@ -40,6 +41,7 @@ private class FakeProvider(
     override val displayName = id
     var streamCalls = 0
     override suspend fun search(query: String, mode: TranslationMode): List<Anime> {
+        if (searchDelayMs > 0) delay(searchDelayMs)
         failure?.let { throw it }
         return results
     }
@@ -119,6 +121,37 @@ class ProviderChainTest {
         val bad = FakeProvider("bad", setOf("en"), priority = 1, failure = ProviderException("down"))
         assertEquals(1, chain(ok, bad).search("q", TranslationMode.SUB).size)
         try { chain(bad).search("q", TranslationMode.SUB); fail() } catch (e: ProviderException) { assertEquals("down", e.message) }
+    }
+
+    @Test fun deadProviderDoesNotHoldUpSearch() = runTest {
+        val ok = FakeProvider("ok", setOf("en"), priority = 0, results = listOf(anime("ok")), searchDelayMs = 500)
+        val slow = FakeProvider("slow", setOf("en"), priority = 1, results = listOf(anime("slow", "s")), searchDelayMs = 2_000)
+        val dead = FakeProvider("dead", setOf("en"), priority = 2, searchDelayMs = 15_000)
+        val r = chain(ok, slow, dead).search("q", TranslationMode.SUB)
+        assertEquals(500 + ProviderChain.SEARCH_GRACE_MS, testScheduler.currentTime)
+        assertEquals(mapOf("slow" to "s"), r.single().alternates)
+    }
+
+    @Test fun searchWaitsForSlowProviderWhenOthersHaveNothing() = runTest {
+        val empty = FakeProvider("empty", setOf("en"), priority = 0)
+        val bad = FakeProvider("bad", setOf("en"), priority = 1, failure = ProviderException("down"))
+        val slow = FakeProvider("slow", setOf("en"), priority = 2, results = listOf(anime("slow")), searchDelayMs = 10_000)
+        assertEquals("slow", chain(empty, bad, slow).search("q", TranslationMode.SUB).single().providerId)
+    }
+
+    @Test fun blockedThreadDoesNotHoldUpSearch() {
+        // Like OkHttp's execute(): ignores coroutine cancellation.
+        val blocked = object : AnimeProvider {
+            override val id = "blocked"; override val displayName = id; override val contentLanguages = setOf("en")
+            override suspend fun search(query: String, mode: TranslationMode): List<Anime> =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Thread.sleep(10_000); emptyList() }
+            override suspend fun episodes(anime: Anime, mode: TranslationMode) = emptyList<Episode>()
+            override suspend fun streams(anime: Anime, episode: Episode, mode: TranslationMode): StreamSet = error("unused")
+        }
+        val ok = FakeProvider("ok", setOf("en"), priority = 0, results = listOf(anime("ok")))
+        val start = System.nanoTime()
+        kotlinx.coroutines.runBlocking { assertEquals(1, chain(ok, blocked).search("q", TranslationMode.SUB).size) }
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 8_000)
     }
 
     @Test fun streamsFailOverToAlternateMatchingEpisodeNumber() = runTest {

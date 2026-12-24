@@ -13,3 +13,5 @@ jobs:
       - run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew assembleDebug testDebugUnitTest lint --stacktrace
+      # R8 and resource shrinking only run here; dependency updates can break them while debug stays green.
+      - run: ./gradlew :app:assembleRelease --stacktrace

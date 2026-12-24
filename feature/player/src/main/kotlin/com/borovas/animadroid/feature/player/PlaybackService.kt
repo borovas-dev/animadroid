@@ -101,7 +101,9 @@ internal class HeaderAwareMediaSourceFactory(private val cacheSources: CacheData
         }
         // Read-through the shared download cache: downloaded episodes play with no network at all, everything else
         // streams from the network (read-only cache, so streaming never fills the offline store).
-        val factory = DefaultMediaSourceFactory(cacheSources.forPlayback(headers)).also { f -> policy?.let { f.setLoadErrorHandlingPolicy(it) } }
+        val factory = DefaultMediaSourceFactory(cacheSources.forPlayback(headers))
+            .setSubtitleParserFactory(SniffingSubtitleParserFactory())
+            .also { f -> policy?.let { f.setLoadErrorHandlingPolicy(it) } }
         val main = factory.createMediaSource(mediaItem)
         val audioUrl = extras?.getString(MediaItemFactory.EXTRA_AUDIO_URL) ?: return main
         val audio = factory.createMediaSource(MediaItem.fromUri(audioUrl))

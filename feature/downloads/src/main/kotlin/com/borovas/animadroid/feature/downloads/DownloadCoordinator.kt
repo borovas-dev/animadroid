@@ -364,8 +364,8 @@ class DownloadCoordinator @Inject constructor(
         val key = DownloadIds.episodeKey(anime.providerId, anime.id, episode.number)
         if (manual) { attempts.remove(key); retryJobs.remove(key)?.cancel() }
         val existing = repository.get(anime.providerId, anime.id, episode.number)
+        if (DownloadPolicy.isAlreadyHandled(existing?.state, manual)) return
         when (existing?.state) {
-            DownloadState.COMPLETED, DownloadState.QUEUED, DownloadState.DOWNLOADING -> return
             DownloadState.PAUSED -> if (partsOf(key).isNotEmpty()) { resume(anime.providerId, anime.id, episode.number); return }
             else -> Unit
         }

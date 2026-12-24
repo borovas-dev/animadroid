@@ -8,10 +8,18 @@ import com.borovas.animadroid.core.model.SettingsRepository
 import com.borovas.animadroid.core.model.SourceStrategy
 import com.borovas.animadroid.core.model.StreamSet
 import com.borovas.animadroid.core.model.TranslationMode
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Tells [ProviderChain] whether a provider is currently allowed (implemented in `:app` from remote config). */
@@ -95,15 +103,39 @@ class ProviderChain(
      * one entry per provider per merged show). Results of earlier chain providers come first; each merged [Anime] keeps the
      * first provider's ids and lists the others in [Anime.alternates]. Individual failures are tolerated; if every
      * provider fails the first failure (a [CloudflareChallengeException] if any) is rethrown.
+     * Once one provider has results the rest get [SEARCH_GRACE_MS] more, so a dead site cannot hold up every search.
      */
     suspend fun search(query: String, mode: TranslationMode): List<Anime> {
         val chain = chain()
         if (chain.isEmpty()) return emptyList()
-        val outcomes = coroutineScope {
-            chain.map { p -> async { attempt { p.search(query, mode) } } }.map { it.await() }
-        }
+        val outcomes = searchAll(chain, query, mode)
         if (outcomes.all { it.isFailure }) throw pickFailure(outcomes.map { it.exceptionOrNull()!! })
         return merge(chain.map { it.id }.zip(outcomes.map { it.getOrNull().orEmpty() }))
+    }
+
+    /** One outcome per provider of [chain], in order; providers cut off by the grace period count as timed out. */
+    private suspend fun searchAll(chain: List<AnimeProvider>, query: String, mode: TranslationMode): List<Result<List<Anime>>> {
+        val outcomes = ConcurrentHashMap<String, Result<List<Anime>>>()
+        val firstHit = CompletableDeferred<Unit>()
+        // Not a coroutineScope: providers block a thread in OkHttp, so a cancelled child would still be waited for.
+        val detached = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
+        try {
+            val all = detached.launch {
+                chain.forEach { p ->
+                    launch {
+                        val r = attempt { p.search(query, mode) }
+                        outcomes[p.id] = r
+                        if (!r.getOrNull().isNullOrEmpty()) firstHit.complete(Unit)
+                    }
+                }
+            }
+            all.invokeOnCompletion { firstHit.complete(Unit) }
+            firstHit.await()
+            withTimeoutOrNull(SEARCH_GRACE_MS) { all.join() }
+        } finally {
+            detached.cancel()
+        }
+        return chain.map { outcomes[it.id] ?: Result.failure(ProviderException("${it.displayName}: timed out")) }
     }
 
     /**
@@ -183,6 +215,7 @@ class ProviderChain(
 
     companion object {
         const val DEFAULT_TIMEOUT_MS = 20_000L
+        internal const val SEARCH_GRACE_MS = 3_000L
 
         private fun normalizeLang(l: String) = l.trim().lowercase().substringBefore('-').substringBefore('_')
 

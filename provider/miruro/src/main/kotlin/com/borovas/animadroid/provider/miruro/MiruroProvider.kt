@@ -11,6 +11,7 @@ import com.borovas.animadroid.core.network.CloudflareDetector
 import com.borovas.animadroid.core.remoteconfig.ProviderRemoteConfig
 import com.borovas.animadroid.provider.api.AnimeProvider
 import com.borovas.animadroid.provider.api.CloudflareChallengeException
+import com.borovas.animadroid.provider.api.NoEpisodesYetException
 import com.borovas.animadroid.provider.api.ProviderException
 import com.borovas.animadroid.provider.common.HttpStatusException
 import com.borovas.animadroid.provider.common.M3u8
@@ -80,8 +81,12 @@ class MiruroProvider(
     }
 
     private suspend fun episodesAt(base: String, anime: Anime, dubCount: Int?, mode: TranslationMode): List<Episode> {
-        val all = MiruroParsers.parseEpisodes(get(watchUrl(base, anime.id, "1")))
-        if (all.isEmpty()) throw ProviderException("No episodes found for ${anime.title}")
+        val page = get(watchUrl(base, anime.id, "1"))
+        val all = MiruroParsers.parseEpisodes(page)
+        if (all.isEmpty()) {
+            if (MiruroParsers.listsNoEpisodes(page)) throw NoEpisodesYetException("No episodes of ${anime.title} are out yet")
+            throw ProviderException("No episodes found for ${anime.title}")
+        }
         // Dub usually lags behind the sub release; cap to the dub count when the search hit knew it.
         return if (mode == TranslationMode.DUB && dubCount != null && dubCount > 0) all.take(dubCount) else all
     }

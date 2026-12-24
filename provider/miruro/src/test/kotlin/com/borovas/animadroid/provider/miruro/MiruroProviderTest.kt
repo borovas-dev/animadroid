@@ -6,6 +6,7 @@ import com.borovas.animadroid.core.model.TranslationMode
 import com.borovas.animadroid.core.network.CloudflareInterceptor
 import com.borovas.animadroid.core.remoteconfig.ProviderRemoteConfig
 import com.borovas.animadroid.provider.api.CloudflareChallengeException
+import com.borovas.animadroid.provider.api.NoEpisodesYetException
 import com.borovas.animadroid.provider.api.ProviderException
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
@@ -25,6 +26,7 @@ class MiruroProviderTest {
     private lateinit var server: MockWebServer
     private val requests = java.util.concurrent.CopyOnWriteArrayList<RecordedRequest>()
     private var cloudflare = false
+    private var watchPage: String? = null
 
     private fun origin() = server.url("/").toString().trimEnd('/')
     private fun res(name: String) = javaClass.classLoader!!.getResource(name)!!.readText().replace("ORIGIN", origin())
@@ -42,7 +44,7 @@ class MiruroProviderTest {
                 val path = request.url.encodedPath
                 return when {
                     path == "/search" -> ok(res("search.html"))
-                    path.startsWith("/watch/") -> ok(res("watch.html"))
+                    path.startsWith("/watch/") -> ok(watchPage ?: res("watch.html"))
                     path == "/p/master.m3u8" -> ok(res("master.m3u8"))
                     path == "/hard.m3u8" -> ok("#EXTM3U\n#EXTINF:4,\nseg0.ts\n")
                     else -> MockResponse.Builder().code(404).build() // dead server
@@ -69,6 +71,19 @@ class MiruroProviderTest {
         val req = requests.first()
         assertEquals("/watch/${frieren.id}/x", req.url.encodedPath)
         assertEquals("1", req.url.queryParameter("ep"))
+    }
+
+    @Test fun emptyEpisodeListMeansNotReleasedYet() = runTest {
+        // Trimmed from the live page of an announced show.
+        watchPage = "<script>__sveltekit_q1560v.resolve(4, () => [{episodes:[],currentEpisode:null,prevEpisode:null,nextEpisode:null}])</script>"
+        val e = runCatching { provider().episodes(frieren, TranslationMode.SUB) }.exceptionOrNull()
+        assertTrue("$e", e is NoEpisodesYetException)
+    }
+
+    @Test fun unreadableWatchPageIsAnErrorNotAnUnreleasedShow() = runTest {
+        watchPage = "<html><body>new layout</body></html>"
+        val e = runCatching { provider().episodes(frieren, TranslationMode.SUB) }.exceptionOrNull()
+        assertTrue("$e", e is ProviderException && e !is NoEpisodesYetException)
     }
 
     @Test fun streamsSkipDeadServerAndCarryOriginHeaders() = runTest {

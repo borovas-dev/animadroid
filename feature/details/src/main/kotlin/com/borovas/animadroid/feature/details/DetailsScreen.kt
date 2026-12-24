@@ -210,6 +210,9 @@ fun DetailsScreen(
                         modifier = Modifier.height(280.dp),
                     )
                 }
+                state.notReleasedYet -> item {
+                    EmptyState(Icons.Rounded.PlayArrow, stringResource(R.string.details_not_released), stringResource(R.string.details_not_released_body), Modifier.height(240.dp))
+                }
                 state.episodes.isEmpty() -> item {
                     EmptyState(Icons.Rounded.PlayArrow, stringResource(R.string.details_no_episodes), stringResource(R.string.details_no_episodes_body, state.mode.name), Modifier.height(240.dp))
                 }

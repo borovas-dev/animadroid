@@ -70,6 +70,10 @@ internal object MiruroParsers {
             .distinct().sortedBy { it.toDouble() }.map { Episode(id = it, number = it) }.toList()
     }
 
+    /** True when the page carries a readable but empty episode list (`episodes:[]`), as opposed to markup we cannot parse. */
+    fun listsNoEpisodes(html: String): Boolean =
+        JsLiteral.svelteKitChunks(html).any { (JsLiteral.findKey(it, "episodes") as? List<*>)?.isEmpty() == true }
+
     /** AniList id of an ani-cli v5.2 history id (`al:<anilist>` or `al:<anilist>:<rest>`), else null. */
     fun anilistAlias(id: String): String? =
         id.takeIf { it.startsWith("al:") }?.removePrefix("al:")?.substringBefore(':')?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }

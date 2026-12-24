@@ -46,10 +46,12 @@ object DownloadCacheModule {
  */
 @Singleton
 class CacheDataSources @Inject constructor(val cache: Cache) {
+    private val downloadGate = RateLimitGate()
+
     fun forDownload(headers: Map<String, String>): CacheDataSource.Factory =
         CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(http(headers))
+            .setUpstreamDataSourceFactory(RateLimitedDataSource.Factory(http(headers), downloadGate))
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
     fun forPlayback(headers: Map<String, String>): CacheDataSource.Factory =
